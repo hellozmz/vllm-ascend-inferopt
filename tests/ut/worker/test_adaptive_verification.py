@@ -80,7 +80,7 @@ def test_adaptive_tail_dummy_run_balances_moe_routing(adaptive_verification, con
 def test_adaptive_verification_patch_uses_uncompiled_budget_assignment(monkeypatch):
     import vllm.v1.worker.gpu.spec_decode.adaptive_verification as adaptive
 
-    if not vllm_version_is("0.32.0"):
+    if not vllm_version_is("0.33.0"):
         # Main trims the budget in a Triton kernel, so the patch must leave
         # the allocator untouched.
         before = adaptive.assign_draft_token_budget
@@ -100,7 +100,7 @@ def test_adaptive_verification_patch_uses_uncompiled_budget_assignment(monkeypat
 def test_adaptive_verification_patch_preserves_budget_assignment(monkeypatch):
     import vllm.v1.worker.gpu.spec_decode.adaptive_verification as adaptive
 
-    if not vllm_version_is("0.32.0"):
+    if not vllm_version_is("0.33.0"):
         before = adaptive.assign_draft_token_budget
         module = importlib.import_module("vllm_ascend.patch.worker.patch_adaptive_verification")
         importlib.reload(module)

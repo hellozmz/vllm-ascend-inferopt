@@ -30,8 +30,8 @@ class _IndexFillMode(TorchFunctionMode):
 
 # vLLM main (#63421) replaced the torch.compile'd budget assignment with a
 # Triton kernel that no longer calls index_fill_, so the A5 workaround only
-# applies to the v0.32.0 allocator.
-if vllm_version_is("0.32.0"):
+# applies to the v0.33.0 allocator.
+if vllm_version_is("0.33.0"):
     _original_assign_draft_token_budget = adaptive_verification._assign_draft_token_budget
 
     def _assign_draft_token_budget_ascend(*args, **kwargs):
