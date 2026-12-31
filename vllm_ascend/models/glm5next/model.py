@@ -160,10 +160,9 @@ class Glm5NextMLP(nn.Module):
             self.act_fn = SiluAndMul()
 
     def forward(self, x):
-        gate_up, _ = self.gate_up_proj(x)
+        gate_up = self.gate_up_proj(x)[0]
         x = self.act_fn(gate_up)
-        x, _ = self.down_proj(x)
-        return x
+        return self.down_proj(x)[0]
 
 
 class Glm5NextMoE(nn.Module):
@@ -525,7 +524,11 @@ class Glm5NextDecoderLayer(nn.Module):
         norm_weight: torch.Tensor | None = None,
         norm_eps: float = 0.0,
     ):
-        layer_input, post_mix, res_mix = torch.ops._C_ascend.npu_hc_pre_v2(
+        hc_pre_v2 = getattr(self, "_hc_pre_v2_op", None)
+        if hc_pre_v2 is None:
+            hc_pre_v2 = torch.ops._C_ascend.npu_hc_pre_v2
+            self._hc_pre_v2_op = hc_pre_v2
+        layer_input, post_mix, res_mix = hc_pre_v2(
             x,
             hc_fn,
             hc_scale,
@@ -549,7 +552,11 @@ class Glm5NextDecoderLayer(nn.Module):
         post: torch.Tensor,
         comb: torch.Tensor,
     ):
-        return torch.ops._C_ascend.npu_hc_post(
+        hc_post_op = getattr(self, "_hc_post_op", None)
+        if hc_post_op is None:
+            hc_post_op = torch.ops._C_ascend.npu_hc_post
+            self._hc_post_op = hc_post_op
+        return hc_post_op(
             x.unsqueeze(0), residual.unsqueeze(0), post.squeeze(-1).unsqueeze(0), comb.unsqueeze(0)
         ).squeeze(0)
 
@@ -720,7 +727,8 @@ class Glm5NextModel(nn.Module):
         if self.is_sequence_parallel:
             hidden_states = sp_shard(pad_sequence_parallel_tokens(hidden_states))
 
-        for layer in self._active_layers:
+        layers = self._active_layers
+        for layer in layers:
             hidden_states, residual, post, comb = layer(positions, hidden_states, residual, post, comb)
 
         if not get_pp_group().is_last_rank:
