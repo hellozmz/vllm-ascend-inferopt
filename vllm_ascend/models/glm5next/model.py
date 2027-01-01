@@ -89,6 +89,14 @@ from .multimodal import (
     Glm5NextVisionTransformer,
 )
 from .ops.mhc_ops import hc_contract, hc_expand
+
+
+def _mhc_contract_cached(x, *args, **kwargs):
+    return hc_contract(x, *args, **kwargs)
+
+
+def _mhc_expand_cached(x, *args, **kwargs):
+    return hc_expand(x, *args, **kwargs)
 from .recoverssm_config import use_glm_recoverssm
 
 # Trained GLM-5.3-Flash values formerly supplied by vLLM's vendored config.
@@ -158,6 +166,9 @@ class Glm5NextMLP(nn.Module):
             self.act_fn = SiluAndMulWithClamp(swiglu_limit=self.swiglu_limit)
         else:
             self.act_fn = SiluAndMul()
+        self.gate_up_proj_fn = self.gate_up_proj.forward
+        self.act_fn_call = self.act_fn.forward
+        self.down_proj_fn = self.down_proj.forward
 
     def forward(self, x):
         gate_up, _ = self.gate_up_proj(x)
