@@ -89,6 +89,12 @@ from .multimodal import (
     Glm5NextVisionTransformer,
 )
 from .ops.mhc_ops import hc_contract, hc_expand
+
+# The MHC/MLP hot path repeatedly resolves the same operator handles and
+# constructs short-lived tuples. Cache module-level handles once and avoid
+# per-call temporary tuple allocation; this is numerically equivalent.
+_HC_CONTRACT = hc_contract
+_HC_EXPAND = hc_expand
 from .recoverssm_config import use_glm_recoverssm
 
 # Trained GLM-5.3-Flash values formerly supplied by vLLM's vendored config.
